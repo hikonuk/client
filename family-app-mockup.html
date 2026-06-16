@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FamilyThread — Timeline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --sidebar-bg: #1a1a2e;
+    --sidebar-text: #a0a8c0;
+    --sidebar-active: #ffffff;
+    --sidebar-accent: #6c63ff;
+    --accent: #6c63ff;
+    --accent-light: #ede9ff;
+    --text-primary: #1a1a2e;
+    --text-secondary: #6b7280;
+    --border: #e5e7eb;
+    --tag-bg: #f3f4f6;
+
+    --cat-trip: #3b82f6;
+    --cat-birth: #ec4899;
+    --cat-milestone: #f59e0b;
+    --cat-achievement: #10b981;
+    --cat-pet: #8b5cf6;
+    --cat-health: #ef4444;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ──────────────────────────────────── */
+  .sidebar {
+    width: 220px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+    flex-shrink: 0;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .family-switcher {
+    margin: 0 12px 24px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .family-avatar {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #6c63ff, #a78bfa);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: white;
+  }
+
+  .family-name {
+    font-size: 13px; font-weight: 600; color: #fff;
+  }
+
+  .family-role {
+    font-size: 10px; color: var(--sidebar-text); margin-top: 1px;
+  }
+
+  .family-chevron { margin-left: auto; color: var(--sidebar-text); font-size: 12px; }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    padding: 0 20px 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    color: var(--sidebar-text);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    border-radius: 0;
+    text-decoration: none;
+  }
+
+  .nav-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+
+  .nav-item.active {
+    color: #fff;
+    background: rgba(108, 99, 255, 0.2);
+  }
+
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 8px; bottom: 8px;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  .nav-badge.purple { background: var(--accent); }
+
+  .sidebar-spacer { flex: 1; }
+
+  .sidebar-user {
+    margin: 0 12px;
+    padding: 12px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #ec4899, #f59e0b);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 13px;
+  }
+
+  .user-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .user-email { font-size: 10px; color: var(--sidebar-text); }
+
+  /* ── MAIN AREA ──────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ──────────────────────────────────── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .page-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+
+  .topbar-search {
+    flex: 1;
+    max-width: 360px;
+    margin-left: 20px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: text;
+  }
+
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    font-size: 13.5px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5a52e0; }
+  .btn-outline {
+    background: #fff; color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: var(--bg); }
+
+  .view-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .view-btn {
+    padding: 6px 12px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .view-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ── CONTENT ──────────────────────────────────── */
+  .content {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── FILTER PANEL ──────────────────────────────── */
+  .filter-panel {
+    width: 230px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .filter-section { margin-bottom: 24px; }
+
+  .filter-title {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .filter-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    margin: 3px 2px;
+    border: 1.5px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .filter-tag.active { border-color: currentColor; }
+
+  .ft-trip    { background: #dbeafe; color: var(--cat-trip); }
+  .ft-birth   { background: #fce7f3; color: var(--cat-birth); }
+  .ft-milestone { background: #fef3c7; color: var(--cat-milestone); }
+  .ft-achievement { background: #d1fae5; color: var(--cat-achievement); }
+  .ft-pet     { background: #ede9fe; color: var(--cat-pet); }
+  .ft-health  { background: #fee2e2; color: var(--cat-health); }
+
+  .member-filter {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; margin-bottom: 4px;
+    transition: background 0.1s;
+  }
+
+  .member-filter:hover { background: var(--bg); }
+
+  .mf-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+
+  .mf-name { font-size: 13px; font-weight: 500; }
+  .mf-role { font-size: 10px; color: var(--text-secondary); }
+
+  .mf-check {
+    margin-left: auto; width: 16px; height: 16px;
+    border-radius: 4px; border: 1.5px solid var(--border);
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .mf-check.checked { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 9px; }
+
+  .filter-date-inputs {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .date-input {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg);
+    cursor: text;
+  }
+
+  .filter-divider { height: 1px; background: var(--border); margin: 8px 0 16px; }
+
+  /* ── TIMELINE ──────────────────────────────────── */
+  .timeline-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 36px;
+    position: relative;
+  }
+
+  .timeline-stats {
+    display: flex; gap: 16px; margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    flex: 1;
+  }
+
+  .stat-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .stat-icon.blue { background: #dbeafe; }
+  .stat-icon.pink { background: #fce7f3; }
+  .stat-icon.amber { background: #fef3c7; }
+
+  .stat-number { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+
+  .suggestion-banner {
+    background: linear-gradient(135deg, var(--accent-light), #fef3c7);
+    border: 1.5px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+  }
+
+  .suggestion-banner-icon { font-size: 22px; }
+  .suggestion-banner-text { font-size: 14px; font-weight: 600; color: var(--accent); }
+  .suggestion-banner-sub { font-size: 12px; color: var(--text-secondary); }
+  .suggestion-banner-arrow { margin-left: auto; font-size: 18px; color: var(--accent); }
+
+  /* ── YEAR GROUP ──────────────────────────────────── */
+  .year-group { margin-bottom: 8px; }
+
+  .year-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .year-label {
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+  }
+
+  .year-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, var(--border), transparent);
+  }
+
+  .year-count {
+    font-size: 11px; font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--tag-bg);
+    padding: 2px 8px; border-radius: 10px;
+  }
+
+  /* ── EVENT CARDS ──────────────────────────────────── */
+  .events-grid {
+    display: flex; flex-direction: column; gap: 14px;
+    margin-bottom: 32px;
+    padding-left: 18px;
+    border-left: 2px solid var(--border);
+    position: relative;
+  }
+
+  .event-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex; gap: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .event-card::before {
+    content: '';
+    position: absolute;
+    left: -24px; top: 22px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    background: var(--cat-color, #6c63ff);
+    box-shadow: 0 0 0 2px var(--cat-color, #6c63ff);
+  }
+
+  .event-card:hover {
+    border-color: var(--border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transform: translateY(-1px);
+  }
+
+  .event-media {
+    width: 90px; height: 90px; border-radius: 10px;
+    background: var(--bg);
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    position: relative;
+  }
+
+  .event-media img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  .media-count-badge {
+    position: absolute; bottom: 4px; right: 4px;
+    background: rgba(0,0,0,0.6);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 1px 5px; border-radius: 5px;
+  }
+
+  .event-body { flex: 1; min-width: 0; }
+
+  .event-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .event-cat-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  .event-cat-name { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+
+  .event-date { font-size: 11px; color: var(--text-secondary); margin-left: auto; }
+
+  .event-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.2px; }
+
+  .event-desc {
+    font-size: 13px; color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .event-footer { display: flex; align-items: center; gap: 8px; }
+
+  .event-participants { display: flex; }
+
+  .participant-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #fff;
+    margin-left: -6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+
+  .participant-avatar:first-child { margin-left: 0; }
+
+  .event-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  .event-tag {
+    font-size: 10px; font-weight: 600;
+    background: var(--tag-bg);
+    color: var(--text-secondary);
+    padding: 2px 7px; border-radius: 5px;
+  }
+
+  .event-actions {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .event-card:hover .event-actions { opacity: 1; }
+
+  .action-btn {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; cursor: pointer;
+  }
+
+  .action-btn:hover { background: var(--bg); }
+
+  .external-badge {
+    font-size: 10px; font-weight: 600;
+    background: #fce7f3; color: #be185d;
+    padding: 2px 7px; border-radius: 5px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+
+  /* ── EVENT DETAIL PANEL (slide-in) ──────────────── */
+  .detail-panel {
+    width: 360px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .detail-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between;
+  }
+
+  .detail-close {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .detail-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+
+  .detail-media {
+    border-radius: 12px; overflow: hidden;
+    margin-bottom: 16px; aspect-ratio: 16/9;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px;
+    position: relative;
+  }
+
+  .detail-media-overlay {
+    position: absolute; bottom: 10px; right: 10px;
+    background: rgba(0,0,0,0.6); color: #fff;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px;
+  }
+
+  .detail-cat {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  .detail-title { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 6px; }
+
+  .detail-dates {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+
+  .detail-section-title {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    margin-top: 16px;
+  }
+
+  .detail-participants { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .dp-chip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 10px;
+    background: var(--bg);
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; border: 1px solid transparent;
+    transition: all 0.1s;
+  }
+
+  .dp-chip:hover { border-color: var(--border); background: #fff; }
+
+  .dp-chip.external { border-color: #fbcfe8; background: #fdf2f8; }
+
+  .dp-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: #fff;
+  }
+
+  .dp-name { color: var(--text-primary); }
+  .dp-family { font-size: 10px; color: var(--text-secondary); margin-top: 1px; }
+
+  .detail-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .detail-tag {
+    font-size: 12px; padding: 3px 10px; border-radius: 6px;
+    background: var(--accent-light); color: var(--accent); font-weight: 600;
+  }
+
+  .detail-location {
+    background: var(--bg); border-radius: 10px; overflow: hidden;
+    margin-top: 14px;
+  }
+
+  .map-placeholder {
+    height: 100px;
+    background: linear-gradient(135deg, #e0e7ff, #dbeafe);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    position: relative;
+  }
+
+  .map-placeholder::after {
+    content: 'Highlands, Scotland';
+    position: absolute; bottom: 6px; left: 10px;
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 4px;
+  }
+
+  .detail-comments { margin-top: 16px; }
+
+  .comment {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+
+  .comment-body {
+    background: var(--bg); border-radius: 10px 10px 10px 2px;
+    padding: 8px 12px;
+    font-size: 13px; line-height: 1.4;
+  }
+
+  .comment-author { font-weight: 700; font-size: 12px; }
+  .comment-text { color: var(--text-secondary); margin-top: 2px; }
+  .comment-time { font-size: 10px; color: var(--text-secondary); margin-top: 4px; }
+
+  .reactions-row { display: flex; gap: 6px; margin-top: 12px; }
+
+  .reaction-chip {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 13px; cursor: pointer;
+  }
+
+  .reaction-chip.mine { border-color: var(--accent); background: var(--accent-light); }
+  .reaction-count { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+  .comment-input {
+    margin-top: 12px; display: flex; gap: 8px; align-items: flex-end;
+  }
+
+  .comment-box {
+    flex: 1; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; color: var(--text-secondary);
+    cursor: text;
+  }
+
+  .send-btn {
+    width: 36px; height: 36px;
+    background: var(--accent); border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 15px; cursor: pointer; border: none;
+  }
+
+  /* ── FLOATING ADD BUTTON ──────────────────────────── */
+  .fab {
+    position: fixed; bottom: 28px; right: 28px;
+    width: 52px; height: 52px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #fff;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+    cursor: pointer;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<!-- ────────────────── SIDEBAR ────────────────── -->
+<aside class="sidebar">
+
+  <div class="sidebar-logo">
+    <div class="logo-icon">🧵</div>
+    <span class="logo-text">FamilyThread</span>
+  </div>
+
+  <div class="family-switcher">
+    <div class="family-avatar">J</div>
+    <div>
+      <div class="family-name">The Johnsons</div>
+      <div class="family-role">Owner</div>
+    </div>
+    <div class="family-chevron">⌄</div>
+  </div>
+
+  <div class="nav-section-label">Menu</div>
+
+  <a class="nav-item active">
+    <span class="nav-icon">📅</span> Timeline
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">📥</span> Inbox
+    <span class="nav-badge">7</span>
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">📸</span> Photo Import
+    <span class="nav-badge purple">3</span>
+  </a>
+
+  <div style="height:1px; background:rgba(255,255,255,0.07); margin: 12px 16px;"></div>
+
+  <div class="nav-section-label">Family</div>
+
+  <a class="nav-item">
+    <span class="nav-icon">👨‍👩‍👧‍👦</span> Members
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">🌳</span> Family Tree
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">🔗</span> Connections
+    <span class="nav-badge">1</span>
+  </a>
+
+  <div style="height:1px; background:rgba(255,255,255,0.07); margin: 12px 16px;"></div>
+
+  <div class="nav-section-label">Insights</div>
+
+  <a class="nav-item">
+    <span class="nav-icon">📊</span> Year in Review
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">✨</span> Insights
+  </a>
+  <a class="nav-item">
+    <span class="nav-icon">📖</span> Export Book
+  </a>
+
+  <div class="sidebar-spacer"></div>
+
+  <div style="height:1px; background:rgba(255,255,255,0.07); margin: 0 16px 12px;"></div>
+
+  <a class="nav-item">
+    <span class="nav-icon">⚙️</span> Settings
+  </a>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">SJ</div>
+    <div>
+      <div class="user-name">Sarah Johnson</div>
+      <div class="user-email">sarah@johnson.co.uk</div>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ────────────────── MAIN ────────────────── -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="page-title">Timeline</span>
+    <div class="topbar-search">
+      🔍 <span>Search events, members, tags…</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="view-toggle">
+        <button class="view-btn active">Vertical</button>
+        <button class="view-btn">Horizontal</button>
+      </div>
+      <button class="btn btn-outline">📧 Scan Gmail</button>
+      <button class="btn btn-primary">＋ Add Event</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- FILTER PANEL -->
+    <div class="filter-panel">
+
+      <div class="filter-section">
+        <div class="filter-title">Categories</div>
+        <span class="filter-tag ft-trip active">✈️ Trip</span>
+        <span class="filter-tag ft-birth active">👶 Birth</span>
+        <span class="filter-tag ft-milestone active">🏠 Milestone</span>
+        <span class="filter-tag ft-achievement active">🏆 Achievement</span>
+        <span class="filter-tag ft-pet active">🐾 Pet</span>
+        <span class="filter-tag ft-health">❤️ Health</span>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <div class="filter-section">
+        <div class="filter-title">Members</div>
+
+        <div class="member-filter">
+          <div class="mf-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+          <div><div class="mf-name">Sarah</div><div class="mf-role">Mum</div></div>
+          <div class="mf-check checked">✓</div>
+        </div>
+        <div class="member-filter">
+          <div class="mf-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+          <div><div class="mf-name">Daniel</div><div class="mf-role">Dad</div></div>
+          <div class="mf-check checked">✓</div>
+        </div>
+        <div class="member-filter">
+          <div class="mf-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+          <div><div class="mf-name">Emma</div><div class="mf-role">Daughter</div></div>
+          <div class="mf-check checked">✓</div>
+        </div>
+        <div class="member-filter">
+          <div class="mf-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+          <div><div class="mf-name">Liam</div><div class="mf-role">Son</div></div>
+          <div class="mf-check checked">✓</div>
+        </div>
+        <div class="member-filter">
+          <div class="mf-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">🐕</div>
+          <div><div class="mf-name">Luna</div><div class="mf-role">Dog</div></div>
+          <div class="mf-check"></div>
+        </div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <div class="filter-section">
+        <div class="filter-title">Date Range</div>
+        <div class="filter-date-inputs">
+          <div class="date-input">📅 From: Jan 2018</div>
+          <div class="date-input">📅 To: Today</div>
+        </div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <div class="filter-section">
+        <div class="filter-title">Circles</div>
+        <span class="filter-tag" style="background:#f0fdf4;color:#16a34a">👨‍👩‍👧‍👦 Our Family</span>
+        <span class="filter-tag active" style="background:#fdf4ff;color:#a21caf;border-color:#a21caf">🔗 The Williams</span>
+        <span class="filter-tag" style="background:#fff7ed;color:#c2410c">👤 Friends</span>
+      </div>
+
+    </div>
+
+    <!-- TIMELINE AREA -->
+    <div class="timeline-area">
+
+      <!-- Stats Row -->
+      <div class="timeline-stats">
+        <div class="stat-card">
+          <div class="stat-icon blue">📅</div>
+          <div>
+            <div class="stat-number">47</div>
+            <div class="stat-label">Total Events</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon pink">👥</div>
+          <div>
+            <div class="stat-number">5</div>
+            <div class="stat-label">Family Members</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">📸</div>
+          <div>
+            <div class="stat-number">312</div>
+            <div class="stat-label">Memories</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Suggestion Banner -->
+      <div class="suggestion-banner">
+        <div class="suggestion-banner-icon">📧</div>
+        <div>
+          <div class="suggestion-banner-text">7 new event suggestions from Gmail</div>
+          <div class="suggestion-banner-sub">3 from photos · Last scanned 2 hours ago</div>
+        </div>
+        <div class="suggestion-banner-arrow">→</div>
+      </div>
+
+      <!-- ─ 2024 ─────────────────────────────────────── -->
+      <div class="year-group">
+        <div class="year-header">
+          <div class="year-label">2024</div>
+          <div class="year-line"></div>
+          <div class="year-count">3 events</div>
+        </div>
+
+        <div class="events-grid">
+
+          <!-- Event 1 -->
+          <div class="event-card" style="--cat-color: var(--cat-trip)">
+            <div class="event-media">🏔️
+              <span class="media-count-badge">+14</span>
+            </div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-trip)"></div>
+                <span class="event-cat-name">Trip</span>
+                <span class="event-date">14 – 21 Aug 2024 · 7 days</span>
+              </div>
+              <div class="event-title">Summer Road Trip — Scottish Highlands</div>
+              <div class="event-desc">Two weeks of stunning scenery, Loch Ness, Glencoe, and too many fish & chips. Luna loved the open fields.</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">🐕</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland</span>
+                  <span class="event-tag">🚗 Road trip</span>
+                  <span class="event-tag">🐾 Pet-friendly</span>
+                </div>
+                <div class="event-actions">
+                  <button class="action-btn">✏️</button>
+                  <button class="action-btn">🔗</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Event 2 -->
+          <div class="event-card" style="--cat-color: var(--cat-achievement)">
+            <div class="event-media">🏆</div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-achievement)"></div>
+                <span class="event-cat-name">Achievement</span>
+                <span class="event-date">12 Mar 2024</span>
+              </div>
+              <div class="event-title">Emma wins Regional Science Fair</div>
+              <div class="event-desc">Emma's project on biodegradable plastics won first place at the South-East Regional Science Fair. So proud!</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">🔬 Science</span>
+                  <span class="event-tag">🎓 School</span>
+                </div>
+                <div class="event-actions">
+                  <button class="action-btn">✏️</button>
+                  <button class="action-btn">🔗</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ─ 2023 ─────────────────────────────────────── -->
+      <div class="year-group">
+        <div class="year-header">
+          <div class="year-label">2023</div>
+          <div class="year-line"></div>
+          <div class="year-count">4 events</div>
+        </div>
+
+        <div class="events-grid">
+
+          <!-- Event 3 — with external (friends from connected family) -->
+          <div class="event-card" style="--cat-color: var(--cat-trip)">
+            <div class="event-media">🇵🇹
+              <span class="media-count-badge">+22</span>
+            </div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-trip)"></div>
+                <span class="event-cat-name">Trip</span>
+                <span class="event-date">3 – 17 Jul 2023 · 2 weeks</span>
+              </div>
+              <div class="event-title">Family Holiday — Lisbon & the Algarve</div>
+              <div class="event-desc">Joined by the Williams family for the last week. Incredible food, beaches, and the kids became best friends.</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+                  <div class="participant-avatar" style="background:#be185d; border-color:#fce7f3">TW</div>
+                  <div class="participant-avatar" style="background:#be185d; border-color:#fce7f3">AW</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">🇵🇹 Portugal</span>
+                  <span class="event-tag">🏖️ Beach</span>
+                  <span class="external-badge">🔗 + Williams</span>
+                </div>
+                <div class="event-actions">
+                  <button class="action-btn">✏️</button>
+                  <button class="action-btn">🔗</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Event 4 — pet adoption -->
+          <div class="event-card" style="--cat-color: var(--cat-pet)">
+            <div class="event-media">🐕</div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-pet)"></div>
+                <span class="event-cat-name">Pet</span>
+                <span class="event-date">18 Jan 2023</span>
+              </div>
+              <div class="event-title">We adopted Luna! 🐾</div>
+              <div class="event-desc">Luna joined the Johnson pack today — a 3-year-old golden retriever from Brighton rescue centre. She settled in immediately.</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">🐾 Rescue</span>
+                  <span class="event-tag">🏠 Brighton</span>
+                </div>
+                <div class="event-actions">
+                  <button class="action-btn">✏️</button>
+                  <button class="action-btn">🔗</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ─ 2020 ─────────────────────────────────────── -->
+      <div class="year-group">
+        <div class="year-header">
+          <div class="year-label">2020</div>
+          <div class="year-line"></div>
+          <div class="year-count">2 events</div>
+        </div>
+
+        <div class="events-grid">
+          <div class="event-card" style="--cat-color: var(--cat-milestone)">
+            <div class="event-media">🏠</div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-milestone)"></div>
+                <span class="event-cat-name">Milestone</span>
+                <span class="event-date">2 May 2020</span>
+              </div>
+              <div class="event-title">Moved to Brighton</div>
+              <div class="event-desc">Our new chapter begins — big house, sea air, and a garden at last!</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">🏠 Moving</span>
+                  <span class="event-tag">🌊 Brighton</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─ 2018 ─────────────────────────────────────── -->
+      <div class="year-group">
+        <div class="year-header">
+          <div class="year-label">2018</div>
+          <div class="year-line"></div>
+          <div class="year-count">1 event</div>
+        </div>
+
+        <div class="events-grid">
+          <div class="event-card" style="--cat-color: var(--cat-birth)">
+            <div class="event-media">👶</div>
+            <div class="event-body">
+              <div class="event-meta">
+                <div class="event-cat-dot" style="background:var(--cat-birth)"></div>
+                <span class="event-cat-name">Birth</span>
+                <span class="event-date">9 Apr 2018 · 🔁 Annual</span>
+              </div>
+              <div class="event-title">Emma is born</div>
+              <div class="event-desc">Our daughter Emma arrived at 6:23am. 3.4kg. The most perfect thing we've ever seen.</div>
+              <div class="event-footer">
+                <div class="event-participants">
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+                  <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+                </div>
+                <div class="event-tags">
+                  <span class="event-tag">👶 Birth</span>
+                  <span class="event-tag">🔁 Recurring</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- EVENT DETAIL PANEL (right side) -->
+    <div class="detail-panel">
+
+      <div class="detail-header">
+        <div>
+          <div class="detail-cat" style="color:var(--cat-trip)">
+            <span style="background:#dbeafe;border-radius:5px;padding:2px 7px">✈️ Trip</span>
+          </div>
+        </div>
+        <div class="detail-close">✕</div>
+      </div>
+
+      <div class="detail-body">
+
+        <div class="detail-media">🏔️
+          <div class="detail-media-overlay">📸 15 photos</div>
+        </div>
+
+        <div class="detail-title">Summer Road Trip — Scottish Highlands</div>
+
+        <div class="detail-dates">
+          📅 14 Aug 2024 → 21 Aug 2024
+          &nbsp;·&nbsp;
+          ⏱️ 7 days
+        </div>
+
+        <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6">
+          Two weeks of stunning scenery through the Cairngorms, Loch Ness, and Glencoe. Luna loved the open fields and Emma tried haggis for the first time (verdict: surprisingly good 🏴󠁧󠁢󠁳󠁣󠁴󠁿).
+        </p>
+
+        <div class="detail-section-title">Who was there</div>
+        <div class="detail-participants">
+          <div class="dp-chip">
+            <div class="dp-avatar" style="background:linear-gradient(135deg,#6c63ff,#a78bfa)">SJ</div>
+            <div><div class="dp-name">Sarah</div></div>
+          </div>
+          <div class="dp-chip">
+            <div class="dp-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)">DJ</div>
+            <div><div class="dp-name">Daniel</div></div>
+          </div>
+          <div class="dp-chip">
+            <div class="dp-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316)">EJ</div>
+            <div><div class="dp-name">Emma</div></div>
+          </div>
+          <div class="dp-chip">
+            <div class="dp-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LJ</div>
+            <div><div class="dp-name">Liam</div></div>
+          </div>
+          <div class="dp-chip">
+            <div class="dp-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">🐕</div>
+            <div><div class="dp-name">Luna</div></div>
+          </div>
+        </div>
+
+        <div class="detail-section-title">Tags</div>
+        <div class="detail-tags">
+          <span class="detail-tag">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland</span>
+          <span class="detail-tag">🚗 Road trip</span>
+          <span class="detail-tag">🐾 Pet-friendly</span>
+          <span class="detail-tag">⛺ Outdoors</span>
+        </div>
+
+        <div class="detail-location">
+          <div class="map-placeholder">🗺️</div>
+        </div>
+
+        <div class="detail-comments">
+          <div class="detail-section-title">Reactions & Comments</div>
+
+          <div class="reactions-row">
+            <div class="reaction-chip mine">❤️ <span class="reaction-count">3</span></div>
+            <div class="reaction-chip">😂 <span class="reaction-count">2</span></div>
+            <div class="reaction-chip">😍 <span class="reaction-count">1</span></div>
+            <div class="reaction-chip" style="padding:4px 8px;font-size:16px">＋</div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div class="comment">
+              <div class="participant-avatar" style="background:linear-gradient(135deg,#ec4899,#f97316);width:28px;height:28px;font-size:10px">EJ</div>
+              <div class="comment-body">
+                <div class="comment-author">Emma</div>
+                <div class="comment-text">Luna's face when she saw the deer will live in my head forever 🦌</div>
+                <div class="comment-time">3 weeks ago</div>
+              </div>
+            </div>
+            <div class="comment">
+              <div class="participant-avatar" style="background:linear-gradient(135deg,#3b82f6,#06b6d4);width:28px;height:28px;font-size:10px">DJ</div>
+              <div class="comment-body">
+                <div class="comment-author">Daniel</div>
+                <div class="comment-text">Best trip we've done. Already looking at the Outer Hebrides for next year 🗺️</div>
+                <div class="comment-time">2 weeks ago</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="comment-input">
+            <div class="participant-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6);width:32px;height:32px;font-size:10px;flex-shrink:0">LJ</div>
+            <div class="comment-box">Add a comment…</div>
+            <button class="send-btn">↑</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Floating Add Button -->
+<div class="fab">＋</div>
+
+</body>
+</html>
